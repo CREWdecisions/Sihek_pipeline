@@ -1,0 +1,29 @@
+bookdown::gitbook:
+  css: style.css
+  config:
+    search: yes
+    toolbar:
+      position: fixe
+  fig_width: 10
+  fig_height: 6.18034
+
+bookdown::pdf_book:
+  df_print: "kable"
+  latex_engine: xelatex
+  citation_package: natbib
+  includes:
+    in_header: preamble.tex
+  geometry:
+    - a4paper
+    - total={170mm,257mm}
+    - left=20mm
+    - top=20mm
+  hyperrefoptions:
+    - linktoc=all
+    - colorlinks=true
+    - linkcolor=blue
+    - filecolor=blue
+    - citecolor=blue
+    - urlcolor=blue
+  fig_width: 6.69291
+  fig_height: 4.136446

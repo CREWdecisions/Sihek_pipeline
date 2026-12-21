@@ -1,0 +1,291 @@
+# (APPENDIX) Appendix {-}
+
+# Notes {#NotesSection}
+
+This section contains all additional observations that were made during the surveys.
+
+## ACO survey notes
+
+```{r ACONotes, results='asis'}
+for (entry in setdiff(unique(cleaned_ACO_data$notes), c(NA, "MISSING"))) {
+  cat("* ", entry, "\n")
+}
+```
+
+## Meta data survey notes
+
+```{r MetaNotes, results='asis'}
+for (entry in setdiff(unique(cleaned_meta_data$notes),c(NA, "MISSING"))) {
+  cat("* ", entry, "\n")
+}
+```
+
+## Taxa survey notes
+
+```{r TaxaNotes, results='asis'}
+for (entry in setdiff(unique(cleaned_taxa_data$notes), c(NA, "MISSING"))) {
+  cat("* ", entry, "\n")
+}
+```
+
+\newpage
+
+```{r AppendixLandscapeStart, results='asis'}
+sihek_appendix_landscape <- knitr::is_latex_output()
+if (knitr::is_latex_output()) cat("```{=latex}\n\\clearpage\n\\begin{landscape}\n\\begingroup\n\\setlength{\\tabcolsep}{3pt}\n\\pretocmd{\\section}{\\Needspace{12\\baselineskip}}{}{}\n\\pretocmd{\\subsection}{\\Needspace{10\\baselineskip}}{}{}\n\\pretocmd{\\subsubsection}{\\Needspace{8\\baselineskip}}{}{}\n```\n\n")
+```
+
+# Current monitoring round {#AppendixSectionMonitoring}
+
+This section contains the raw data for all plots of the current monitoring round.
+
+## ACO and meta data
+
+### ACO survey
+
+```{r ACOData}
+cleaned_ACO_data %>%
+  mutate(
+    across(c(surveyed, repaired, replaced, moved), ~ convert_table(.x, "date")),
+    across(c(none, light, medium, heavy), ~ {
+      .x <- as.character(.x)
+      convert_table(.x, "logic", colors_logic)
+    }),
+    across(c(notes, photo), ~ convert_table(.x, "na"))
+  ) %>%
+  separate(col = ID, into = c("ID_character", "ID_number"), sep = " ", remove = TRUE) %>%
+  format_table(
+    col_names = c(
+      "Patch", " ", " ",
+      "surveyed", "repaired", "replaced", "moved",
+      "none", "light", "medium", "heavy",
+      "Notes", "Photo"
+    ),
+    collapse_columns = 1:2,
+    header_above = c(" " = 1, "ID" = 2, "Date" = 4, "Decay" = 4, " " = 2),
+    fixed_width_cols = 12,
+    col_width = "5cm"
+  )
+```
+
+### Meta data survey
+
+```{r MetaData}
+cleaned_meta_data %>%
+  mutate(
+    date = convert_table(date, "date"),
+    across(c(observers, clouds, rain, wind, notes), ~ convert_table(.x, "na"))
+  ) %>%
+  format_table(
+    col_names = c(
+      "Patch", "Date",
+      "Start", "End", "Duration",
+      "Observers",
+      "Clouds", "Rain", "Wind",
+      "Notes"
+    ),
+    header_above = c(" " = 2, "Time" = 3, " " = 1, "Weather" = 3, " " = 1),
+    fixed_width_cols = 10,
+    col_width = "5cm"
+  )
+```
+
+## Presence and size proportion
+
+### Presence
+
+Data for figure \@ref(fig:PresenceProportion).
+
+```{r PresenceProportionData}
+processed_summary_data <- processed_summary_data %>%
+  group_by(group, size, detected) %>%
+  summarise(group_sum = sum(count, na.rm = TRUE))
+
+processed_summary_data %>%
+  filter(size == "either") %>%
+  group_by(group) %>%
+  mutate(
+    new_group_sum = sum(group_sum, na.rm = TRUE),
+    percent = round((group_sum / new_group_sum) * 100, 2),
+    group = convert_table(group, "group", colors_group_cap),
+    detected = convert_table(as.character(detected), "logic", colors_logic)
+  ) %>%
+  select(group, detected, percent) %>%
+  format_table(
+    col_names = c("Group", "Detected", "Percent"),
+    collapse_columns = 1
+  )
+```
+
+### Size
+
+Data for figure \@ref(fig:SizeProportion).
+
+```{r SizeProportionData}
+processed_summary_data %>%
+  filter(size != "either", detected == TRUE) %>%
+  group_by(group) %>%
+  mutate(
+    new_group_sum = sum(group_sum, na.rm = TRUE),
+    percent = (group_sum / new_group_sum) * 100,
+    percent = round(percent, 2),
+    group = convert_table(group, "group", colors_group_cap),
+    size = convert_table(size, "size", colors_size)
+  ) %>%
+  select(group, size, percent) %>%
+  format_table(
+    col_names = c("Group", "Size", "Percent"),
+    collapse_columns = 1
+  )
+```
+
+## Absolute numbers
+
+Data for figure \@ref(fig:AbsoluteNumbers).
+
+```{r AbsoluteNumbersData}
+taxa_data_abundance %>%
+  mutate(group = convert_table(group, "group", colors_group_cap)) %>%
+  format_table(col_names = c(
+    "Group",
+    "Median", "Mean", "SD",
+    "1st Qu.", "3rd Qu.",
+    "Min.", "Max.",
+    "Total count", "NAs"
+  ))
+```
+
+## Relative abundance
+
+Data for figure \@ref(fig:SpeciesComposition).
+
+```{r SpeciesCompositionData}
+processed_percent_data %>%
+  select(island, group, sum_percent) %>%
+  mutate(
+    island = convert_table(island, "island", colors_island),
+    island = str_replace_all(island, setNames(names(all_islands), all_islands)),
+    group = convert_table(group, "group", colors_group_cap),
+    sum_percent = round(sum_percent, 2)
+  ) %>%
+  format_table(
+    col_names = c("Island", "Group", "Percent"),
+    collapse_columns = 1
+  )
+```
+
+# History {#AppendixSectionHistory}
+
+This section contains the raw data for all plots of all previous (including the current) monitoring rounds.
+
+## Normalized mean abundance
+
+Data for figure \@ref(fig:NormalizedMean).
+
+```{r NormalizedMeanData}
+normalized_mean_data %>%
+  arrange(group, date) %>%
+  mutate(
+    group = convert_table(group, "group", colors_group_cap),
+    date = convert_table(date, "date"),
+    across(c(starts_with(c("time_group", "normalized_"))), ~ round(.x, 2)),
+    across(c(starts_with(c("time_group", "normalized_"))), ~ convert_table(.x, "na"))
+  ) %>%
+  select(group, round_nr, date, starts_with(c("time_group", "normalized_"))) %>%
+  format_table(
+    col_names = c(
+      "Group",
+      "Round Nr.", "Date",
+      "mean", "SD",
+      "mean", "SD"
+    ),
+    collapse_columns = 1,
+    header_above = c(" " = 3, "per Group" = 2, "Normalized" = 2)
+  )
+```
+
+## Relative abundance over time
+
+Data for figure(s) \@ref(fig:IslandSpeciesComposition-1) - \@ref(fig:IslandSpeciesComposition-`r island_plots_nr`).
+
+```{r IslandSpeciesCompositionData}
+percent_all_islands %>%
+  filter(round_nr %in% params$monitoring_history) %>%
+  select(island, round_nr, group, date, sum_percent) %>%
+  mutate(
+    island = convert_table(island, "island", colors_island),
+    island = str_replace_all(island, setNames(names(all_islands), all_islands)),
+    group = convert_table(group, "group", colors_group_cap),
+    date = convert_table(date, "date"),
+    sum_percent = round(sum_percent, 2)
+  ) %>%
+  format_table(
+    col_names = c("Island", "Round Nr.", "Group", "Date", "Percent"),
+    collapse_columns = c(1, 2)
+  )
+```
+
+```{r AppendixModelHeading, echo=FALSE, results='asis'}
+if (isTRUE(params$include_model)) cat("## Model\n\n")
+```
+
+```{r eval=params$include_model, results='asis'}
+for (one_taxa in params$group) {
+  cat(paste0(
+    "\n\n### ", str_to_title(str_replace(one_taxa, "_", " ")),
+    "\n\n#### Detection model\n\n"
+  ))
+
+  cat("\n```\n")
+  print(model_list_binomial$model_summary[[one_taxa]])
+  cat("\n```\n\n")
+
+  binomial_model_data <- as.data.frame(unname(model_list_binomial$model_data[one_taxa])) %>%
+    distinct() %>%
+    arrange(date) %>%
+    mutate(
+      fit_response = round(fit_response, 2),
+      ci_lower = round(ci_lower, 2),
+      ci_upper = round(ci_upper, 2),
+      round_nr = convert_table(round_nr, "na"),
+      date = convert_table(date, "date")
+    ) %>%
+    format_table(
+      col_names = c("Round Nr.", "Date", "Response", "Lower", "Upper"),
+      collapse_columns = 1,
+      header_above = c(" " = 3, "Confidence Intervall" = 2)
+    )
+
+  cat(binomial_model_data)
+
+  cat("\n\n#### Abundance model\n\n")
+
+  cat("\n```\n")
+  print(model_list_poisson$model_summary[[one_taxa]])
+  cat("\n```\n\n")
+
+  poisson_model_data <- as.data.frame(unname(model_list_poisson$model_data[one_taxa])) %>%
+    distinct() %>%
+    arrange(date) %>%
+    mutate(
+      fit_response = round(fit_response, 2),
+      ci_lower = round(ci_lower, 2),
+      ci_upper = round(ci_upper, 2),
+      round_nr = convert_table(round_nr, "na"),
+      date = convert_table(date, "date")
+    ) %>%
+    format_table(
+      col_names = c("Round Nr.", "Date", "Response", "Lower", "Upper"),
+      collapse_columns = 1,
+      header_above = c(" " = 3, "Confidence Intervall" = 2)
+    )
+
+  cat(poisson_model_data)
+}
+```
+
+
+```{r AppendixLandscapeEnd, results='asis'}
+sihek_appendix_landscape <- FALSE
+if (knitr::is_latex_output()) cat("```{=latex}\n\\endgroup\n\\end{landscape}\n```\n\n")
+```

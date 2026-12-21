@@ -1,0 +1,179 @@
+---
+title: "Environmental Monitoring Report"
+subtitle: "Sihek recovery programme | Palmyra Atoll"
+author: "`r paste0(params$report_creator_name, ' (', params$report_creator_email, ')')`"
+date: "Report created on `r Sys.Date()`."
+site: bookdown::bookdown_site
+params:
+  report_creator_name: "Report creator not specified"
+  report_creator_email: "Email not specified"
+  group: ["cane_spiders", "carnivorous_crabs", "cockroaches", "flying_arthropods", "geckos", "others", "terrestrial_arthropods", "terrestrial_crabs"]
+  include_model: false
+  island: ["ECooper", "Holei_Eastern", "Kaula_Paradise", "Sand", "WCooper"]
+  monitoring_round_nr: 8
+  monitoring_history: [1, 2, 3, 4, 5, 6, 7, 8]
+bibliography: [book.bib, packages.bib]
+link-citations: yes
+header-includes:
+  - |
+    \usepackage{needspace}
+    \usepackage{etoolbox}
+    \usepackage{pdflscape}
+    \AtBeginDocument{%
+      \let\sihekOriginalTOC\tableofcontents
+      \renewcommand{\tableofcontents}{%
+        \begingroup\small\setlength{\parskip}{0pt}%
+        \linespread{0.94}\selectfont\sihekOriginalTOC\endgroup}%
+    }
+---
+
+```{r knitrOptions, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE, warning = FALSE, message = FALSE,
+  fig.pos = "H", out.extra = "",
+  fig.width = 11, fig.height = 7.5, out.width = "100%", fig.align = "center"
+)
+
+options(tinytex.verbose = TRUE)
+Sys.setlocale("LC_TIME", "C")
+```
+
+```{r Sihek, fig.cap=NULL, out.width="85%", fig.align="center"}
+knitr::include_graphics("./labels/sihek.jpg")
+```
+
+(Photo: John Ewen)
+
+**Confidential — for use by the Sihek Recovery Team and authorised collaborators. Please obtain permission before sharing this report externally.**
+
+This report was generated automatically from the selected monitoring data. For stable, archived versions of reports, contact Stefano Canessa ([stefano.canessa@unimi.it](mailto:stefano.canessa@unimi.it)).
+
+\newpage
+
+# About {-}
+
+This report runs on a bookdown script originally created by Sabrina Rasch at the University of Bern in 2025/2026 (sabrina.rasch\@hotmail.com). For any question concerning the content of the Report contact Stefano Canessa (stefano.canessa\@unimi.it).
+
+```{r Packages}
+library(cowplot)
+library(ggimage)
+library(ggtext)
+library(grid)
+library(gridExtra)
+library(gtable)
+library(kableExtra)
+library(magick)
+library(scales)
+library(tidyverse) #dplyr, readr, forcats, stringr, ggplot2, tibble, lubridate, tidyr, purrr
+```
+
+
+```{r FunctionsSetUp, file='./scripts/functions.R'}
+
+```
+
+
+```{r IndexSetUp, file='./scripts/index.R'}
+
+```
+
+
+```{r SummarySetUp, file='./scripts/01-executive-summary.R'}
+
+```
+
+
+```{r CurrentMonitoringSetUp, file='./scripts/02-current-monitoring-round.R'}
+
+```
+
+
+```{r HistorySetUp, file='./scripts/03-01-history.R'}
+
+```
+
+
+```{r ModelSetUp, eval=params$include_model, file='./scripts/03-02-model.R'}
+
+```
+
+
+```{r NotesSetUp, file='./scripts/04-notes.R'}
+
+```
+
+
+```{r MaintenanceSetUp, file='./scripts/05-maintenance.R'}
+
+```
+
+
+```{r AppendixSetUp, file='./scripts/06-appendix.R'}
+
+```
+
+## Sections
+
+The report contains four main sections and an appendix:
+
+* Section \@ref(SummarySection), **Executive summary**: Main findings, report scope and matters for review.
+* Section \@ref(MonitoringSection), **Current monitoring round**: Survey coverage and current taxon results.
+* Section \@ref(HistorySection), **History**: Changes across monitoring rounds, before–after comparisons and, when selected, models.
+* Section \@ref(MaintenanceSection), **Maintenance**: Condition, repair and replacement of artificial cover objects.
+* **Appendix**: Survey notes (Section \@ref(NotesSection)) and supporting data for the current monitoring round (Section \@ref(AppendixSectionMonitoring)) and history (Section \@ref(AppendixSectionHistory)).
+
+## Data
+
+To assess the impact of the Sihek population on the native fauna of Palmyra Atoll, a targeted monitoring plan is in place for the birds themselves and their environment, with a particular focus on potential prey species. Twice a year, the Field Team conducts prey surveys at 30 sampling locations (hereafter referred to as "Patches"), which are systematically distributed throughout the island. For analysis, these are divided into five island groups based on their relative proximity (Figure \@ref(fig:IslandGrouping); East Cooper (brown), Holei & Eastern (blue), Kaula & Paradise (light blue), Sand (grey), West Cooper (green)). Each patch contains five sampling points, each consisting of two artificial cover objects (ACO), one on the ground and one on a tree. ACO are intended to facilitate observation of otherwise cryptic prey items [@Michael2018].
+
+(ref:IslandGrouping) Picture of Palmyra Atoll with numbered and color-coded patches. The colors correspond to the different Islands the patches were assigned to for the analysis. East Cooper (brown), Holei & Eastern (blue), Kaula & Paradise (light blue), Sand (grey), West Cooper (green).
+
+```{r IslandGrouping, fig.cap='(ref:IslandGrouping)', out.width="100%"}
+knitr::include_graphics("./labels/island_grouping_color.jpg")
+```
+
+At each patch, the Field Team conducts three types of surveys: ACO surveys, meta data surveys, and taxa data surveys. The ACO surveys primarily focus on the condition of the respective structures. The meta data surveys record additional information, such as the time of day, weather, and observer names, while the taxa data surveys carry out the actual sampling, i.e., counting the individuals of various taxa. For the taxa data surveys, 14 samplings are carried out per patch: two visual surveys (ground and arboreal), two sweep net surveys (ground and arboreal, discontinued after January 2026), and one at each of the ACO (five arboreal and five ground). The monitoring includes the observation of 26 taxa in 8 groups, including spiders, crabs, geckos, and arthropods (for a complete list see Table \@ref(tab:GroupTable)). The data is first recorded on paper and later entered into an Excel sheet; for this purpose, a new copy of the provided template is created for each monitoring round. Excel was chosen because most people are familiar with it and it is very versatile, as certain cells can be locked or only certain inputs are allowed. The Excel sheet and photos or scans of the field sheets are stored in a cloud. When the Field Team on Palmyra rotates (approximately every three months), the original paper field sheets are taken off the island and stored with the Sihek Recovery Team. To estimate the density and trends of the potential prey of the Sihek, the data is cleaned and analyzed in order to produce a report that will help the Recovery Team make informed decisions on how to proceed. These monitoring rounds are conducted every six months.
+
+```{r GroupTable}
+# create a list with all taxa and set the names to the corresponding group
+group_taxa <- list(
+  "Araneae",
+  c("Birgus latro", "Coenobita brevimanus", "Coenobita perlatus"),
+  "Blattodea",
+  c("Diptera", "Hemiptera", "Hymenoptera", "Lepidoptera", "Odonata", "Orthoptera"),
+  "Geckos",
+  c("Gastropoda", "Hirudinea", "Worms"),
+  c("Coleoptera", "Dermaptera", "Other Decapoda", "Diplopoda", "Geophilomorpha", "Isopoda", "Scorpiones"),
+  c("Geograpsus crinipes", "Geograpsus grayi", "Cardisoma carnifex", "Tuerkayana rotundum")
+)
+
+# common names for the taxa
+common_taxa <- list(
+  "Spiders",
+  c("Coconut crab", "Purple hermit crab", "Strawberry hermit crab"),
+  "Cockroaches",
+  c("Flies", "True Bugs", "Wasps/Bees", "Butterflies/Moths", "Dragonflies", "Grasshoppers/Crickets"),
+  "Geckos",
+  c("Slugs/Snails", "Leeches", "Platyhelminthes/ Nematoda/Annelida"),
+  c("Beetles", "Earwigs", "Crabs", "Millipedes", "Soil Centipedes", "Isopods", "Scorpiones"),
+  c("Crinipes", "Grayi", "Orange land crab", "Purple land crab")
+)
+
+# create the data frame
+group_df <- data.frame(
+  group        = rep(all_groups, lengths(group_taxa)),
+  common_names = unlist(common_taxa),
+  taxa         = cell_spec(unlist(group_taxa), italic = TRUE)
+)
+
+group_df %>%
+  mutate(group = convert_table(group, "group", colors_group_cap)) %>%
+  format_table(
+    col_names = c("Group", "Common name", "Taxon names"),
+    collapse_columns = 1,
+    scroll_box = FALSE,
+    caption = "List of potential prey species of the Sihek and the group to which they were assigned for the analysis."
+  )
+```
+
+\newpage

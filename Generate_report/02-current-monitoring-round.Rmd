@@ -1,0 +1,81 @@
+# Current monitoring round (`r params$monitoring_round_nr`) {#MonitoringSection}
+
+## Summary of surveys
+
+The data was collected by `r observers_number` observer(s) (`r observers_names`) in `r difftime(dmy(monitoring_end), dmy(monitoring_start))` days (`r monitoring_start` to `r monitoring_end`). The mean duration of a survey was `r round(as.numeric(mean_duration_summary$duration))` minutes. In total `r patch_count` patches were surveyed (`r missing_patches` are missing). Of the `r nrow(cleaned_ACO_data) - missing_ACO` ACO, `r ACO_summary$surveyed` were surveyed, `r ACO_summary$repaired` were repaired, `r ACO_summary$replaced` were replaced, and `r ACO_summary$moved` were moved. \
+Link to maintenance section \@ref(MaintenanceSection).
+
+```{r WeatherTable}
+weather %>%
+  format_table(
+    col_names = c("Weather", "Condition", "Patch"),
+    collapse_columns = 1,
+    scroll_box = FALSE,
+    caption = "Number of times a given weather condition was encountered during the current monitoring round."
+  )
+```
+
+\newpage
+
+## Presence and size proportion
+
+### Presence
+
+The following figure shows the proportion of ACO where individuals of the taxa groups were detected, and those where none were found. Detection includes ACO where small individuals (column *"P"* is `TRUE`) or large individuals (column *"Number"* has a value) or both were found.
+
+The group *"`r str_to_title(str_replace(most_seen$group,  "_", " "))`"* was detected **most** frequently with `r most_seen$percent`%. \
+The group *"`r str_to_title(str_replace(least_seen$group,  "_", " "))`"* was detected **least** frequently with `r least_seen$percent`%.
+
+(ref:PresenceProportion) X-Axis: Taxa groups; Y-Axis: Proportion of ACO. The colors indicate whether individuals were detected (green) or not (orange).
+
+```{r PresenceProportion, fig.cap = '(ref:PresenceProportion)'}
+grid.arrange(all_plots$current_monitoring$plot_presence_proportion)
+```
+
+### Size
+
+The following figure shows the size distribution per group. Four scenarios are taken into account:
+
+1. *none*  - neither small (*"P"* = `FALSE`) nor large (*"Number"* = `NA` or `0`) individuals were detected.
+2. *small* - only small individuals were detected.
+3. *both*  - both small and large individuals were detected.
+4. *large* - only large individuals were detected.
+
+The **most** large individuals were detected in the group *`r str_to_title(str_replace(most_large_individuals$group,  "_", " "))`* (in `r most_large_individuals$percent`% of ACO).\
+The **fewest** large individuals were detected in the group *`r str_to_title(str_replace(least_large_individuals$group,  "_", " "))`* (in `r least_large_individuals$percent`% of ACO).
+
+(ref:SizeProportion) X-Axis: Taxa groups; Y-Axis: Proportions of individuals of different sizes. *"None"* (orange) refers to ACO in which no individuals of this group were found, *"Small"* (green) refers to ACO where only small individuals were found, *"Both"* (grey) refers to ACO in which both small and large individuals were found, and *"Large"* (blue) refers to ACO where only large individuals were found.
+
+```{r SizeProportion, fig.cap = '(ref:SizeProportion)'}
+grid.arrange(all_plots$current_monitoring$plot_size_proportion)
+```
+
+\newpage
+
+## Abundance
+
+### Absolute abundance
+
+The following figure reports all counts of individuals where the taxon was detected (i.e. `0` and `NA` are not shown). Individual points show the counts per ACO, jittered horizontally for clarity, with overlaid box plots summarising their distribution.
+
+The group *`r str_to_title(str_replace(most_abundant$group,  "_", " "))`* (max: `r most_abundant$max`, mean: `r most_abundant$mean`, SD: `r most_abundant$sd`) had the **highest** mean count. \
+The group *`r str_to_title(str_replace(least_abundant$group,  "_", " "))`* (max: `r least_abundant$max`, mean: `r least_abundant$mean`, SD: `r least_abundant$sd`) had the **lowest** mean count. \
+A global mean count of `r global_statistic$global_mean` (SD: `r global_statistic$global_sd`) was calculated across all groups.
+
+(ref:AbsoluteNumbers) X-Axis: Taxa groups; Y-Axis: Counts of large individuals (where detected). The black line in the boxplot represents the median, the box encompasses the 25th and 75th percentiles, the whiskers extend to the most extreme observations within 1.5 interquartile ranges of the box. Individual observations are shown as coloured points. The taxa groups are shown in different colors.
+
+```{r AbsoluteNumbers, fig.cap = '(ref:AbsoluteNumbers)'}
+grid.arrange(all_plots$current_monitoring$plot_absolute_numbers)
+```
+
+### Relative abundance
+
+The following figure shows the relative abundance (where large individuals were detected) of the taxa groups per island. E.g. On *"`r names(which(all_islands == island_max$island))`"* of all large individuals spotted, the most abundant was *"`r str_to_title(str_replace(island_max$group,  "_", " "))`"* (`r round(island_max$sum_percent, 2)`%), and the least abundant was *"`r str_to_title(str_replace(island_min$group,  "_", " "))`"* (`r round(island_min$sum_percent, 2)`%).
+
+(ref:SpeciesComposition) X-Axis: Islands; Y-Axis: Relative abundance of groups. The taxa groups are shown in different colors.
+
+```{r SpeciesComposition, fig.cap = '(ref:SpeciesComposition)'}
+grid.arrange(all_plots$current_monitoring$plot_population_structure)
+```
+
+\newpage

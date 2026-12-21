@@ -1,0 +1,210 @@
+# History {#HistorySection}
+
+```{r HistorySummariesSetup, include=FALSE}
+history_label <- function(x) tools::toTitleCase(gsub("_", " ", x))
+history_mean <- function(x) if (any(is.finite(x))) mean(x[is.finite(x)]) else NA_real_
+history_pct <- function(before, after) ifelse(is.finite(before) & before != 0,
+                                             100 * (after - before) / before, NA_real_)
+history_fmt <- function(x, digits=1) ifelse(is.finite(x), formatC(x, digits=digits, format="f"), "Not estimable")
+# Load privately: the setup cleanup removes history_long_data before chapters render.
+history_env <- new.env(parent=emptyenv())
+if (exists("executive_history_source")) {
+  history_source <- executive_history_source
+} else {
+  load("./data/history/history_long.RData", envir=history_env)
+  history_source <- get("history_data", envir=history_env)
+}
+history_counts <- history_source %>%
+  ungroup() %>%
+  select(patch, island, group, matches("^(date|Number)_[0-9]+$")) %>%
+  tidyr::pivot_longer(matches("^(date|Number)_[0-9]+$"),
+    names_to=c(".value", "round_nr"), names_pattern="^(date|Number)_([0-9]+)$") %>%
+  mutate(round_nr=as.integer(round_nr)) %>%
+  filter(group %in% params$group, island %in% params$island,
+         round_nr >= 1, round_nr <= as.integer(params$monitoring_round_nr), !is.na(date)) %>%
+  group_by(group, island, patch, round_nr) %>%
+  summarise(count=history_mean(Number), .groups="drop") %>%
+  mutate(period=if_else(round_nr <= 5, "Before", "After"),
+         region=if_else(island %in% c("ECooper", "WCooper"), "Cooper", "Other islands"))
+# Describe exactly the selected normalized series shown below.
+history_index <- normalized_mean_data %>%
+  mutate(round_nr=as.integer(round_nr)) %>%
+  filter(round_nr <= as.integer(params$monitoring_round_nr), is.finite(normalized_mean)) %>%
+  group_by(group) %>%
+  summarise(before=history_mean(normalized_mean[round_nr <= 5]),
+            after=history_mean(normalized_mean[round_nr >= 6]),
+            variability=if (n_distinct(round_nr) >= 2) sd(normalized_mean) else NA_real_,
+            .groups="drop") %>%
+  mutate(change=history_pct(before, after))
+history_changes <- history_index %>% filter(is.finite(change)) %>% arrange(abs(change), group)
+history_variable <- history_index %>% filter(is.finite(variability)) %>% arrange(desc(variability), group)
+# One independent pair per plot, with rounds weighted equally within each period.
+history_pairs <- history_counts %>%
+  group_by(group, region, island, patch, period) %>%
+  summarise(count=history_mean(count), .groups="drop") %>%
+  tidyr::pivot_wider(names_from=period, values_from=count)
+if (!"Before" %in% names(history_pairs)) history_pairs$Before <- NA_real_
+if (!"After" %in% names(history_pairs)) history_pairs$After <- NA_real_
+history_pairs <- history_pairs %>% filter(is.finite(Before), is.finite(After))
+history_test <- function(d) {
+  delta <- d$After - d$Before
+  test <- if (nrow(d) >= 3 && is.finite(sd(delta)) && sd(delta) > 0)
+    tryCatch(stats::t.test(d$After, d$Before, paired=TRUE), error=function(e) NULL) else NULL
+  tibble::tibble(plots=nrow(d), before=history_mean(d$Before), after=history_mean(d$After),
+    change=history_mean(delta), p=if (is.null(test)) NA_real_ else test$p.value)
+}
+if (nrow(history_pairs)) {
+  history_tests <- history_pairs %>% group_by(group, region) %>%
+    group_modify(~history_test(.x)) %>% ungroup() %>%
+    mutate(p_adjusted=stats::p.adjust(p, method="BH"))
+} else history_tests <- tibble::tibble()
+```
+
+## Normalized mean abundance
+
+The following figure shows the normalized mean abundance (recorded zeros are retained and missing counts are excluded) of large individuals (across selected monitoring rounds). This value represents the mean across the mean abundance of each patch per group, normalized by the mean of the fifth monitoring round, as this was completed in August/September 2024, shortly before the first release of Sihek.
+
+```{r NormalizedMeanSummary, results='asis', echo=FALSE}
+if (nrow(history_changes)) {
+  least <- history_changes[1, ]; most <- history_changes[nrow(history_changes), ]
+  cat("**Main finding.** Comparing mean normalized abundance in selected pre-release rounds (1–5) and post-release rounds (6 onwards), ",
+      history_label(most$group), " showed the largest absolute change (", history_fmt(most$change),
+      "%), while ", history_label(least$group), " showed the smallest (", history_fmt(least$change),
+      "%). Positive values indicate increases and negative values decreases. ", sep="")
+} else cat("**Main finding.** The selected series do not contain estimable means for both release periods. ")
+if (nrow(history_variable)) cat(history_label(history_variable$group[1]),
+  " was the most variable across selected rounds (SD of the round-5-normalized index = ",
+  history_fmt(history_variable$variability[1], 2), "). This measures temporal variation, not uncertainty in a mean.\n\n", sep="")
+```
+
+(ref:NormalizedMean) X-Axis: Dates of the monitoring rounds; Y-Axis: Mean across the mean abundance of each patch per group, normalized by monitoring round 5. The taxa groups are shown in different colors. The dotted vertical orange lines indicate the dates when monitoring rounds took place.
+
+```{r NormalizedMean, fig.cap = '(ref:NormalizedMean)'}
+grid.arrange(all_plots$history$plot_normalized_mean)
+```
+
+### Mean counts before and after release: Cooper and other islands
+
+We compare pre-release rounds 1–5 with post-release rounds 6 to the current round, using all available rounds in these periods for the selected taxa and islands. Cooper combines East and West Cooper, where Sihek are present; the comparison region pools all other selected islands. Within each plot, counts are averaged first across records in each round and then across rounds in each period. The table includes only plots observed in both periods, retains recorded zeros and excludes missing counts. Thus, these matched-plot means can differ from the Executive Summary means, which use all available plots.
+
+Two-sided paired t-tests assess whether the mean within-plot change differs from zero in each region. Adjusted p-values use the Benjamini–Hochberg correction across all estimable tests in this table; values below 0.05 are marked as statistically significant. These exploratory tests assume independent plot changes and approximately normal mean-change estimates. They do not account for spatial correlation or shared seasonal effects, and do not test whether the change differs between regions or establish an effect of Sihek.
+
+```{r BeforeAfterCounts, echo=FALSE, results='asis'}
+if (!nrow(history_tests)) {
+  cat("No plots have valid observations in both periods; the comparison cannot yet be calculated.\n\n")
+} else {
+  history_test_table <- history_tests %>% transmute(
+    Taxon=history_label(group), Region=region, `Paired plots`=plots,
+    `Before mean`=history_fmt(before, 2), `After mean`=history_fmt(after, 2),
+    `Mean change`=history_fmt(change, 2),
+    `Adjusted p`=ifelse(is.finite(p_adjusted), format.pval(p_adjusted, digits=3, eps=0.001), "Not estimable"),
+    Finding=ifelse(!is.finite(p_adjusted), "Insufficient data or variation",
+      ifelse(p_adjusted < 0.05, "Significant change", "No significant change")))
+  history_significant <- is.finite(history_tests$p_adjusted) & history_tests$p_adjusted < 0.05
+  history_table_format <- if (knitr::is_latex_output()) "latex" else if (knitr::is_html_output()) "html" else "pipe"
+  if (history_table_format %in% c("html", "latex")) {
+    for (column in names(history_test_table)) {
+      history_test_table[[column]] <- kableExtra::cell_spec(
+        as.character(history_test_table[[column]]), format=history_table_format,
+        bold=history_significant, color="black", escape=TRUE)
+    }
+  } else {
+    for (column in names(history_test_table)) {
+      history_test_table[[column]] <- ifelse(history_significant,
+        paste0("**", history_test_table[[column]], "**"), as.character(history_test_table[[column]]))
+    }
+  }
+  history_comparison_table <- knitr::kable(history_test_table, format=history_table_format, escape=FALSE, row.names=FALSE,
+    caption="Matched-plot mean counts before and after Sihek release. Other islands are pooled; fewer than three pairs or constant differences are not tested. Significant changes (adjusted p < 0.05) are shown in bold black text.")
+  if (knitr::is_latex_output()) {
+    history_comparison_table <- kableExtra::kable_styling(history_comparison_table,
+      latex_options = c("HOLD_position", "scale_down"), font_size = 9)
+  }
+  print(history_comparison_table)
+}
+```
+
+\newpage
+
+## Relative abundance over time
+
+The following figure(s) shows the relative abundance (of large individuals) of the taxa groups per island over time (across selected monitoring rounds). It is similar to Figure \@ref(fig:SpeciesComposition) but each island is shown in a separate plot and the relative abundance of taxa is shown over time.
+
+(ref:IslandSpeicesComposition) X-Axis: Dates of the monitoring rounds; Y-Axis: Relative abundance of groups. The taxa groups are shown in different colors. The dotted vertical orange lines indicate the dates when monitoring rounds took place.
+
+```{r IslandSpeciesComposition, results='asis', fig.cap = '(ref:IslandSpeicesComposition)'}
+for (isle in params$island) {
+  composition <- percent_all_islands %>%
+    filter(island == isle, round_nr %in% params$monitoring_history,
+           as.integer(round_nr) <= as.integer(params$monitoring_round_nr)) %>%
+    mutate(period=if_else(as.integer(round_nr) <= 5, "Before", "After")) %>%
+    group_by(group, period) %>% summarise(share=history_mean(sum_percent), .groups="drop") %>%
+    tidyr::pivot_wider(names_from=period, values_from=share)
+  if (!"Before" %in% names(composition)) composition$Before <- NA_real_
+  if (!"After" %in% names(composition)) composition$After <- NA_real_
+  shifts <- composition %>% mutate(shift=After-Before) %>%
+    filter(is.finite(shift)) %>% arrange(desc(abs(shift)), group)
+  isle_name <- names(all_islands)[match(isle, unname(all_islands))]
+  if (is.na(isle_name)) isle_name <- isle
+  if (nrow(shifts)) {
+    cat("\n\n**Main finding — ", isle_name, ".** ", history_label(shifts$group[1]),
+      " showed the largest shift in mean relative abundance between selected pre- and post-release rounds (",
+      history_fmt(shifts$shift[1]), " percentage points). These proportions describe community composition, not changes in absolute counts.\n\n", sep="")
+  } else cat("\n\n**Main finding — ", isle_name,
+      ".** A before–after comparison is unavailable for the selected rounds. The plot describes the available community composition.\n\n", sep="")
+  print(all_plots$history$island_plots[[isle]])
+}
+```
+
+\newpage
+
+```{r ModelSectionMethods, echo=FALSE, results='asis'}
+# Emit heading and methods together: no prose can leak into Section 3.2.
+if (isTRUE(params$include_model)) {
+  cat("## Model\n\n")
+  if (knitr::is_html_output()) {
+    cat("<details>\n<summary>Model methods (click to expand)</summary>\n\n")
+  }
+  cat("To investigate the temporal trend in both the detection of any individual and the abundance of large individuals for each group, while accounting for the hierarchical structure of the data, two Generalized Linear Mixed-effects Models (GLMMs) were employed. These models use *\"weeks_numeric\"*, representing the number of weeks since the first monitoring round, as a primary fixed effect. *\"island\"* was included as a random effect, specifically a random intercept, to account for unmeasured island-specific factors. The models can be described as follows:\n\n$$\n\\begin{aligned}\n  \\operatorname{detected}_{i}                       \\ &\\sim \\operatorname{Binomial}(n = 1, \\operatorname{prob}_{\\operatorname{detected} = 1} = \\widehat{P}) \\\\\n    \\log\\left[\\frac{\\hat{P}}{1 - \\hat{P}} \\right] \\ &=\\alpha_{j[i]} + \\beta_{1}(\\operatorname{weeks\\_numeric}) \\\\\n    \\alpha_{j}                                    \\ &\\sim N \\left(\\mu_{\\alpha_{j}}, \\sigma^2_{\\alpha_{j}} \\right) \\text{, for island j = 1,} \\dots \\text{,J} \\\\\n\\end{aligned}\n$$\n\n\\begin{center}\n    \\rule{10cm}{0.5pt}\n\\end{center}\n\n$$\n\\begin{aligned}\n  \\operatorname{Number}_{i}  &\\sim \\operatorname{Poisson}(\\lambda_i) \\\\\n    \\log(\\lambda_i) &=\\alpha_{j[i]} + \\beta_{1}(\\operatorname{weeks\\_numeric}) \\\\\n    \\alpha_{j}  &\\sim N \\left(\\mu_{\\alpha_{j}}, \\sigma^2_{\\alpha_{j}} \\right)\n    \\text{, for island j = 1,} \\dots \\text{,J}\n\\end{aligned}\n$$\n\nThe first model, concerning the presence and absence of individuals (*\"detected\"*), uses a binomial distribution due to the binary nature of the response and employs a logit link function. The second model, used for the abundance of large individuals (*\"Number\"*), employs a Poisson distribution with a log link function, which is appropriate for count data. In both models, the random intercept values $\\alpha_j$ for each island $j$ are assumed to be drawn from a normal distribution with a mean of zero and a variance of $\\sigma^2_{\\alpha_j}$.\n\nFor the binomial model, confidence intervals were obtained by parametric bootstrapping. This method simulates new datasets based on the fitted model and generates predictions for each, from which quantiles are then calculated to form the confidence interval. For the Poisson model, predictions were made on the link (log) scale. These log-scale predictions and their standard errors were then back-transformed to the response scale, and confidence intervals were calculated based on the standard errors. Similar to the binomial model, these predictions are based exclusively on the fixed effects. The model is always fitted to the data of all monitoring rounds, but the results are presented only for the selected ones.", "\n\n", sep="")
+  if (knitr::is_html_output()) cat("</details>\n\n")
+}
+```
+
+(ref:ModelBinomial) X-Axis: Dates of the monitoring rounds; Y-Axis: Proportion of ACO where taxon was detected. The colors indicate whether individuals were detected (green) or not (orange). The thick horizontal orange line is the estimated value with a 95% confidence interval (blue ribbon). The dotted vertical orange lines indicate the dates when monitoring rounds took place.
+
+(ref:ModelPoisson) X-Axis: Dates of the monitoring rounds; Y-Axis: Counts of large individuals (where detected). The islands are shown in different colors. The thick horizontal orange line is the estimated value with a 95% confidence interval (blue ribbon). The dotted vertical orange lines indicate the dates when monitoring rounds took place.
+
+```{r ModelPlots, eval=params$include_model, fig.cap=c('(ref:ModelBinomial)', '(ref:ModelPoisson)'), results='asis'}
+for (one_taxa in params$group) {
+  taxa_binoial <- binomial_model_coefficients %>%
+    filter(group == one_taxa) %>%
+    mutate(percentage_change = ifelse(percentage_change < 0,
+      paste0("<span style='color: #FFA54F;'>", round(percentage_change, 3), "</span>"),
+      paste0("<span style='color: #0A9086;'>", round(percentage_change, 3), "</span>")
+    ))
+  taxa_poisson <- poisson_model_coefficients %>%
+    filter(group == one_taxa) %>%
+    mutate(percentage_change = ifelse(percentage_change < 0,
+      paste0("<span style='color: #FFA54F;'>", round(percentage_change, 3), "</span>"),
+      paste0("<span style='color: #0A9086;'>", round(percentage_change, 3), "</span>")
+    ))
+
+
+  cat(paste0(
+    "### ", str_to_title(str_replace(one_taxa, "_", " ")), "\n\n",
+    "From monitoring round 1 to monitoring round ", params$monitoring_round_nr,
+    " the probability of detection changed by ", taxa_binoial$percentage_change,
+    "% (P-Value: ", round(taxa_binoial$pval, 3),
+    ").\nAnd the mean abundance of large individuals changed by ", taxa_poisson$percentage_change,
+    "% (P-Value: ", round(taxa_poisson$pval, 3),
+    ").\n\n"
+  ))
+
+  print(all_plots$history$model_plots$binomial_model_plots[[one_taxa]])
+  grid.arrange(all_plots$history$model_plots$poisson_model_plots[[one_taxa]])
+
+  cat("\n\n")
+}
+```
+
+\newpage

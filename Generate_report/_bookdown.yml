@@ -1,0 +1,6 @@
+book_filename: "_main.Rmd"
+delete_merged_file: true
+output_dir: "./_book"
+# rmd_files:
+#   html: ["index.Rmd", "01-executive-summary.Rmd"]
+#   latex: ["index.Rmd", "01-executive-summary.Rmd"]

@@ -1,0 +1,77 @@
+# Maintenance {#MaintenanceSection}
+
+Each patch contains five sampling points, each consisting of two artificial cover objects (ACO), one on the ground and one on a tree. ACO are intended to facilitate observation of otherwise cryptic prey items [@Michael2018]. The sampling points are arranged in a cross shape, with 5m between each two points (Figure \@ref(fig:ACOsetup)).
+
+* Total number of ACO in the current monitoring round: `r nrow(cleaned_ACO_data) - missing_ACO`
+* Total number of ACO surveyed: `r ACO_summary$surveyed`
+* Total number of ACO repaired: `r ACO_summary$repaired`
+* Total number of ACO replaced: `r ACO_summary$replaced`
+* Total number of ACO moved: `r ACO_summary$moved`
+
+(ref:ACOsetup) Layout of grid, patches and sampling methods. NB: Sweepnetting was discontinued after January 2026.
+
+```{r ACOSetupOpen, results='asis'}
+if (knitr::is_html_output()) cat("<details>\n<summary>View sampling layout</summary>\n\n")
+```
+
+```{r ACOsetup, fig.cap='(ref:ACOsetup)', out.width=if(knitr::is_latex_output()) "55%" else "90%", fig.align="center"}
+knitr::include_graphics("./labels/ACO_set_up.jpg")
+```
+
+```{r ACOSetupClose, results='asis'}
+if (knitr::is_html_output()) cat("\n</details>\n\n")
+```
+
+## Ground ACO
+
+The ground ACO consist of two 480x400 mm pieces of Onduline (bitumen-impregnated organic fibers). These are laid on top of each other and held apart by four 20 mm thick pieces of wood. A small stone or other material from the surrounding area, as well as a 300 mm long stake passed through a hole in one corner of the panels, should prevent slipping ([@Lettink2012]; Figure \@ref(fig:groundACO)).
+
+* Number of ground ACO in the current monitoring round: `r nr_ground_ACO`
+* Number of ground ACO fully replaced: `r replacement_counts %>% filter(new_ID == "G", check == "full") %>% pull(number_new)`; either heavily damaged or specified by date (as "replaced").
+* Number of ground ACO partially replaced: `r replacement_counts %>% filter(new_ID == "G", check == "partial") %>% pull(number_new)`; either medium damaged or specified by date (as "repaired").
+* Number of ground ACO not replaced: `r replacement_counts %>% filter(new_ID == "G", check == "no") %>% pull(number_new)`; either light or no damage or specified by date (as "moved" or "surveyed").
+
+(ref:groundACO) Image of an example of a ground ACO made of multiple layers of Onduline (Image from [@Lettink2012]).
+
+```{r groundACO, fig.cap='(ref:groundACO)', out.width="50%"}
+knitr::include_graphics("./labels/ground_ACO.jpg")
+```
+
+## Arboreal ACO
+
+The arboreal ACO is attached to the tree closest to the ground ACO. It consists of a foil-faced closed cell foam that is 500 mm tall and covers the entire circumference of the trunk. The foam is snugly attached approximately 1m above the ground using synthetic rope and S-shaped metal clips ([@Michael2018]; Figure \@ref(fig:arborealACO)).
+
+* Number of arboreal ACO in the current monitoring round: `r nr_arboreal_ACO`
+* Number of arboreal ACO fully replaced: `r replacement_counts %>% filter(new_ID == "A", check == "full") %>% pull(number_new)`; either heavily damaged or specified by date (as "replaced").
+* Number of arboreal ACO partially replaced: `r replacement_counts %>% filter(new_ID == "A", check == "partial") %>% pull(number_new)`; either medium damaged or specified by date (as "repaired").
+* Number of arboreal ACO not replaced: `r replacement_counts %>% filter(new_ID == "A", check == "no") %>% pull(number_new)`; either light or no damage or specified by date (as "moved" or "surveyed").
+
+(ref:arborealACO) Image of an example of a arboreal ACO made of closed-cell foam (Image from [@Michael2018])
+
+```{r arborealACO, fig.cap='(ref:arborealACO)', out.width="50%"}
+knitr::include_graphics("./labels/arboreal_ACO.jpg")
+```
+
+## Materials used
+
+For the ground ACO:
+
+* Number of new onduline sheets: **`r 2 * nrow(ground_ACO_replacement)`**
+* Number of new wood pieces: **`r 4 * nrow(ground_ACO_replacement)`**
+* Number of new stakes: **`r nrow(ground_ACO_replacement)`**
+
+For the arboreal ACO (calculation based on circumference of original trees):
+
+* Total length of new foam (and rope): **`r ceiling(sum(arboreal_ACO_replacement$buffered, na.rm = TRUE)/100)` m** (`r sum(arboreal_ACO_replacement$circumference, na.rm = TRUE)/100` m)
+
+## References {-}
+
+::: {#refs}
+:::
+
+```{r SectionFourBibliography, results='asis', echo=FALSE}
+# natbib PDF output needs explicit placement; #refs places HTML/citeproc output.
+if (knitr::is_latex_output()) cat("```{=latex}\n\\makeatletter\n\\@ifpackageloaded{natbib}{%\n  \\begingroup\n  \\renewcommand{\\bibsection}{}%\n  \\bibliography{book,packages}%\n  \\endgroup\n  % Suppress the second bibliography emitted by the PDF template at the end.\n  \\global\\let\\bibliography\\@gobble\n}{}\n\\makeatother\n```\n\n")
+```
+
+\newpage

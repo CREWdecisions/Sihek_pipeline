@@ -1,0 +1,1 @@
+<!-- Survey notes have moved to 06-appendix.Rmd. Keep this file so existing bookdown file lists remain valid. -->

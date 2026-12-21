@@ -1,0 +1,346 @@
+# Executive summary {#SummarySection}
+
+```{r ExecutiveSummarySetUp, include=FALSE}
+# Use the existing history data and report settings; do not refit any models.
+executive_round <- as.numeric(as.character(params$monitoring_round_nr))
+executive_history <- as.numeric(as.character(unlist(params$monitoring_history)))
+executive_groups <- as.character(unlist(params$group))
+
+executive_label <- function(x) {
+  stringr::str_to_title(gsub('_', ' ', as.character(x), fixed = TRUE))
+}
+
+executive_list <- function(x) {
+  paste(unique(as.character(x)), collapse = ', ')
+}
+
+executive_number <- function(x, digits = 0) {
+  if (length(x) == 0 || all(is.na(x))) return('not available')
+  paste(format(round(as.numeric(x), digits), trim = TRUE, scientific = FALSE),
+        collapse = ', ')
+}
+
+# Keep only selected groups and rounds up to the featured round.
+# Round 5 is used as a comparator only when included in the selected history.
+executive_data <- normalized_mean_data %>%
+  filter(group %in% executive_groups,
+         round_nr %in% executive_history,
+         round_nr <= executive_round) %>%
+  group_by(group, round_nr) %>%
+  summarise(index = mean(normalized_mean, na.rm = TRUE), .groups = 'drop') %>%
+  filter(is.finite(index))
+
+executive_current <- executive_data %>%
+  filter(round_nr == executive_round) %>%
+  select(group, current = index)
+
+executive_previous_rounds <- executive_data$round_nr[
+  executive_data$round_nr < executive_round
+]
+executive_previous_round <- if (length(executive_previous_rounds)) {
+  max(executive_previous_rounds)
+} else {
+  NA_real_
+}
+
+executive_compare <- function(reference_round) {
+  reference <- executive_data %>%
+    filter(round_nr == reference_round) %>%
+    select(group, reference = index)
+  inner_join(executive_current, reference, by = 'group') %>%
+    filter(is.finite(reference), reference > 0) %>%
+    mutate(change = 100 * (current / reference - 1)) %>%
+    filter(is.finite(change))
+}
+
+executive_baseline <- executive_compare(5)
+executive_previous <- executive_compare(executive_previous_round)
+
+executive_change_text <- function(comparison, reference_text) {
+  if (!nrow(comparison)) {
+    return(paste0('A comparison ', reference_text,
+                  ' is unavailable for the selected data.'))
+  }
+  decreases <- comparison %>% filter(change < 0) %>% arrange(change)
+  increases <- comparison %>% filter(change > 0) %>% arrange(desc(change))
+  findings <- character()
+  if (nrow(decreases)) {
+    largest <- decreases[abs(decreases$change - min(decreases$change)) < 1e-8, ]
+    findings <- c(findings, paste0('the largest observed decrease was in ',
+      executive_list(executive_label(largest$group)), ' (',
+      executive_number(abs(largest$change[1]), 1), '%)'))
+  }
+  if (nrow(increases)) {
+    largest <- increases[abs(increases$change - max(increases$change)) < 1e-8, ]
+    findings <- c(findings, paste0('the largest observed increase was in ',
+      executive_list(executive_label(largest$group)), ' (',
+      executive_number(largest$change[1], 1), '%)'))
+  }
+  if (!length(findings)) findings <- 'no change was observed in the available indices'
+  paste0('Compared ', reference_text, ', ', paste(findings, collapse = '; '),
+         '. Comparisons were available for ', nrow(comparison), ' group(s).')
+}
+
+# Missing plots are reported from the existing metadata summary. Do not assume
+# that 30 plots were expected when the report is restricted to selected islands.
+executive_missing <- as.character(unlist(missing_patches))
+executive_missing <- executive_missing[!is.na(executive_missing)]
+executive_missing <- executive_missing[
+  nzchar(trimws(executive_missing)) &
+  !tolower(trimws(executive_missing)) %in% c('none', 'na', 'n/a', '0')
+]
+
+executive_review <- character()
+if (length(executive_missing)) {
+  executive_review <- c(executive_review, paste0(
+    '**Survey coverage:** Check missing plots (',
+    executive_list(executive_missing),
+    ') in Section \\@ref(MonitoringSection) and assess their relevance to the selected islands before interpreting changes.'))
+} else {
+  executive_review <- c(executive_review,
+    '**Survey coverage:** No missing plots are listed in the metadata summary. Check ACO coverage and comparability of sampling effort in Section \\@ref(MonitoringSection).')
+}
+
+if (executive_round > 5 && nrow(executive_baseline)) {
+  declining <- executive_baseline %>% filter(change < 0) %>% arrange(change)
+  if (nrow(declining)) {
+    executive_review <- c(executive_review, paste0(
+      '**Ecological review:** The observed count index is below the round-5 baseline for ',
+      executive_list(executive_label(declining$group)),
+      '. Review the corresponding detection patterns, survey coverage and uncertainty in Section \\@ref(HistorySection). These descriptive changes are prompts for assessment, not evidence of a Sihek effect or an automatic management trigger.'))
+  } else {
+    executive_review <- c(executive_review,
+      '**Ecological review:** None of the available current count indices is below its round-5 value. This does not establish absence of an ecological impact; review detection patterns, uncertainty and other evidence in Section \\@ref(HistorySection).')
+  }
+} else if (executive_round <= 5) {
+  executive_review <- c(executive_review,
+    '**Ecological review:** This round predates Sihek release. Use these observations to characterise baseline conditions; they cannot demonstrate post-release impacts.')
+} else {
+  executive_review <- c(executive_review,
+    '**Ecological review:** A current-versus-round-5 comparison is unavailable. Check that both rounds and comparable groups are included before assessing changes from the pre-release baseline.')
+}
+
+executive_review <- c(executive_review,
+  '**Monitoring maintenance:** Review ACO condition, recorded repairs and replacements, and material requirements in Section \\@ref(MaintenanceSection). Recorded interventions describe work already undertaken, not necessarily outstanding repairs.')
+
+if (isTRUE(params$include_model)) {
+  executive_review <- c(executive_review,
+    '**Analytical review:** Model outputs are included. Check uncertainty and model diagnostics before drawing conclusions; the descriptive changes above do not assess statistical support. The current workflow fits models using all available rounds, so verify the fitting period when reviewing a historical round.')
+} else {
+  executive_review <- c(executive_review,
+    '**Analytical review:** Models were not requested for this report. The changes above are descriptive and do not quantify uncertainty or establish statistical support.')
+}
+
+
+# Retain the figure count used by the appendix cross-reference.
+island_plots_nr <- length(all_plots$history$island_plots)
+
+# Describe selections in prose, using display names rather than parameter IDs.
+executive_join <- function(x) {
+  x <- unique(as.character(x))
+  x <- x[!is.na(x) & nzchar(x)]
+  if (!length(x)) return("none selected")
+  if (length(x) == 1) return(x)
+  if (length(x) == 2) return(paste(x, collapse = " and "))
+  paste0(paste(head(x, -1), collapse = ", "), ", and ", tail(x, 1))
+}
+
+executive_selected_islands <- as.character(unlist(params$island))
+executive_island_labels <- names(all_islands)[
+  match(executive_selected_islands, unname(all_islands))
+]
+executive_unmatched_islands <- is.na(executive_island_labels)
+executive_island_labels[executive_unmatched_islands] <-
+  executive_label(executive_selected_islands[executive_unmatched_islands])
+
+executive_selected_rounds <- sort(unique(executive_history[
+  is.finite(executive_history) & executive_history <= executive_round
+]))
+executive_history_description <- if (!length(executive_selected_rounds)) {
+  "no monitoring rounds"
+} else if (length(executive_selected_rounds) == 1) {
+  paste("monitoring round", executive_selected_rounds)
+} else if (all(diff(executive_selected_rounds) == 1)) {
+  paste("monitoring rounds", min(executive_selected_rounds), "to",
+        max(executive_selected_rounds))
+} else {
+  paste("monitoring rounds", executive_join(executive_selected_rounds))
+}
+```
+
+## Report settings
+
+This report presents **monitoring round `r executive_round`**, surveyed from `r monitoring_start` to `r monitoring_end`. It covers **`r executive_join(executive_label(executive_groups))`** on **`r executive_join(executive_island_labels)`**. The history plots show `r executive_history_description`. `r if (isTRUE(params$include_model)) "The report also includes fitted models of temporal trends in detection and counts of large individuals." else "The report contains descriptive summaries; fitted models of temporal trends are not included."`
+
+This report summarises monitoring of resident fauna potentially affected by the introduction of Sihek (Guam kingfisher, *Todiramphus cinnamominus*) to Palmyra Atoll. It helps the Recovery Team assess environmental risks by addressing three questions: **What has changed? How confidently can the findings be interpreted? What requires attention?** Changes in counts or detections do not, by themselves, establish an effect of Sihek. Findings should be assessed alongside sampling effort, uncertainty, environmental variation and other available evidence; decisions about investigation or management remain with the Recovery Team.
+
+## Main findings
+
+* **Survey coverage:** Round **`r params$monitoring_round_nr`** covers `r monitoring_start` to `r monitoring_end`, with **`r executive_number(patch_count)` plots** surveyed. The ACO summary records **`r executive_number(ACO_summary$surveyed)` surveyed**, `r executive_number(ACO_summary$repaired)` repaired, `r executive_number(ACO_summary$replaced)` replaced and `r executive_number(ACO_summary$moved)` moved. See Section \@ref(MonitoringSection) for coverage details.
+* **Current observations:** The highest mean count of large individuals where detected was recorded for **`r executive_list(executive_label(most_abundant$group))`** (mean `r executive_number(most_abundant$mean, 2)`). This comparison is descriptive; differences among groups are not measures of change through time.
+* **Change since the preceding selected round:** `r if (is.na(executive_previous_round)) 'No earlier selected round with usable count indices is available.' else executive_change_text(executive_previous, paste0('with round ', executive_previous_round))`
+* **Change from the pre-release baseline:** `r if (executive_round < 5) 'Round 5 is later than the featured round; a comparison with that baseline is not presented.' else if (executive_round == 5) 'The featured round is the pre-release baseline (round 5); no post-release comparison is possible.' else executive_change_text(executive_baseline, 'with round 5, immediately before Sihek release')`
+
+The changes above use the existing normalized mean count index for large individuals, which excludes zeros and missing counts. They describe counts **where individuals were detected**, rather than overall population abundance or density. They are calculated for the selected groups and history; comparisons use groups with usable observations in both rounds and a positive reference value. They do not include confidence intervals. See Section \@ref(HistorySection) for supporting plots and, when requested, model estimates.
+
+## Taxon summary
+
+Table \@ref(tab:TaxonSummary) summarises mean counts and changes for each selected taxonomic group.
+
+```{r TaxonSummarySetUp, include=FALSE}
+# Summary definitions:
+# - Global mean: mean of round means across all available rounds 1 to current.
+# - Current mean: mean for the featured monitoring round.
+# - Change: 100 * (mean of rounds 6-current / mean of rounds 1-5 - 1).
+# - Cooper pools East and West Cooper; Other islands pools the remaining islands.
+# All columns use the same raw Number count field, not percentage composition.
+# Average within plots first, then across plots, then equally across rounds.
+# Respect selected islands/groups, but use all available rounds through current
+# rather than the subset chosen only for the history plots.
+executive_safe_mean <- function(x) {
+  x <- x[is.finite(x)]
+  if (length(x)) mean(x) else NA_real_
+}
+
+executive_percent_change <- function(before, after) {
+  ifelse(is.finite(before) & before > 0 & is.finite(after),
+         100 * (after / before - 1), NA_real_)
+}
+
+# The setup's cleanup script may remove history_long_data before chapters knit.
+# Load the saved history in a private environment when it is no longer retained.
+if (exists("history_long_data", inherits = TRUE)) {
+  executive_history_source <- get("history_long_data", inherits = TRUE)
+} else {
+  executive_history_file <- "./data/history/history_long.RData"
+  if (!file.exists(executive_history_file)) {
+    stop("Cannot build the taxon summary: data/history/history_long.RData is missing. Run data preparation first.",
+         call. = FALSE)
+  }
+  executive_history_env <- new.env(parent = baseenv())
+  load(executive_history_file, envir = executive_history_env)
+  if (!exists("history_data", envir = executive_history_env, inherits = FALSE)) {
+    stop("Cannot build the taxon summary: history_long.RData does not contain the expected history_data object.",
+         call. = FALSE)
+  }
+  executive_history_source <- get("history_data", envir = executive_history_env,
+                                  inherits = FALSE)
+}
+
+executive_count_history <- executive_history_source %>%
+  ungroup() %>%
+  select(patch, island, group, matches("^(date|Number)_[0-9]+$")) %>%
+  pivot_longer(
+    cols = matches("^(date|Number)_[0-9]+$"),
+    names_to = c(".value", "round_nr"),
+    names_pattern = "^(date|Number)_([0-9]+)$"
+  ) %>%
+  mutate(round_nr = as.integer(round_nr)) %>%
+  filter(
+    group %in% executive_groups,
+    island %in% params$island,
+    round_nr >= 1, round_nr <= executive_round,
+    !is.na(date)
+  )
+
+executive_patch_means <- executive_count_history %>%
+  group_by(group, island, patch, round_nr) %>%
+  summarise(patch_mean = executive_safe_mean(Number), .groups = "drop") %>%
+  mutate(region = if_else(island %in% c("ECooper", "WCooper"),
+                          "Cooper", "Other islands"))
+
+executive_round_means <- executive_patch_means %>%
+  group_by(group, round_nr) %>%
+  summarise(round_mean = executive_safe_mean(patch_mean), .groups = "drop")
+
+executive_overall_summary <- executive_round_means %>%
+  group_by(group) %>%
+  summarise(
+    global_mean = executive_safe_mean(round_mean),
+    current_mean = executive_safe_mean(round_mean[round_nr == executive_round]),
+    before = executive_safe_mean(round_mean[round_nr <= 5]),
+    after = executive_safe_mean(round_mean[round_nr >= 6]),
+    .groups = "drop"
+  ) %>%
+  mutate(overall_change = executive_percent_change(before, after)) %>%
+  select(group, global_mean, current_mean, overall_change)
+
+executive_regional_changes <- executive_patch_means %>%
+  group_by(group, region, round_nr) %>%
+  summarise(round_mean = executive_safe_mean(patch_mean), .groups = "drop") %>%
+  group_by(group, region) %>%
+  summarise(
+    before = executive_safe_mean(round_mean[round_nr <= 5]),
+    after = executive_safe_mean(round_mean[round_nr >= 6]),
+    .groups = "drop"
+  ) %>%
+  mutate(change = executive_percent_change(before, after))
+
+executive_taxon_summary <- tibble(group = unique(executive_groups)) %>%
+  left_join(executive_overall_summary, by = "group") %>%
+  left_join(
+    executive_regional_changes %>%
+      filter(region == "Cooper") %>% select(group, cooper_change = change),
+    by = "group"
+  ) %>%
+  left_join(
+    executive_regional_changes %>%
+      filter(region == "Other islands") %>% select(group, other_change = change),
+    by = "group"
+  )
+
+# Format only after calculations, to avoid changing percentage differences
+# through premature rounding. Missing/unavailable comparisons display as NA.
+executive_format_mean <- function(x) {
+  ifelse(is.finite(x), sprintf("%.2f", x), "NA")
+}
+
+executive_format_change <- function(x) {
+  text <- ifelse(is.finite(x), sprintf("%+.1f", x), "NA")
+  colour <- ifelse(!is.finite(x), "#A3ACB9",
+                   ifelse(x < 0, sihek_palette[12],
+                          ifelse(x > 0, sihek_palette[15], "#333333")))
+  kableExtra::cell_spec(text,
+    format = if (knitr::is_latex_output()) "latex" else "html",
+    color = colour
+  )
+}
+```
+
+```{r TaxonSummary, results='asis'}
+executive_taxon_summary %>%
+  mutate(
+    group = executive_label(group),
+    across(c(global_mean, current_mean), executive_format_mean),
+    across(c(overall_change, cooper_change, other_change), executive_format_change)
+  ) %>%
+  format_table(
+    col_names = c("Taxonomic group", "Global", "Current", "Overall", "Cooper", "Other islands"),
+    scroll_box = FALSE,
+    header_above = c(" " = 1, "Mean count" = 2, "Change (percent)" = 3),
+    caption = paste0(
+      "Mean counts of large individuals and change between rounds 1-5 and rounds 6-",
+      executive_round, ". Current refers to round ", executive_round, "."
+    )
+  )
+```
+
+**Reading the table.** Global means cover all available rounds from 1 to the featured round; current means refer to the featured round only. Means are calculated within plots, then across plots, with equal weighting of available rounds. Missing counts are excluded and recorded zeros are retained, following the count calculations in the report. All change columns compare the arithmetic mean in rounds 1-5 with that in rounds 6 to the featured round, using `100 * (after / before - 1)`; positive values indicate increases and negative values indicate decreases. Cooper combines East and West Cooper, and Other islands combines the remaining islands. Only selected islands and groups are included, but all available rounds through the featured round are used regardless of the history-plot selection. `NA` indicates insufficient data, an unselected region, or a zero baseline mean. These are descriptive changes in recorded counts, not estimates of a causal Sihek effect or changes in percentage composition.
+
+## Where to find further details
+
+* For taxonomic details, detections, size classes and counts in the current round, see Section \@ref(MonitoringSection).
+* For trends across monitoring rounds and comparisons with the pre-release baseline, see Section \@ref(HistorySection).
+* For observations and additional notes recorded by the field team, see Section \@ref(NotesSection).
+* For the condition of sampling structures, maintenance and material requirements, see Section \@ref(MaintenanceSection).
+* For the data underlying the figures and summaries, see Sections \@ref(AppendixSectionMonitoring) and \@ref(AppendixSectionHistory).
+
+## Matters for review
+
+```{r ExecutiveReview, results='asis'}
+cat(paste0('* ', executive_review, collapse = '\n\n'), '\n\n')
+```
+
+The Recovery Team should record its interpretation, any agreed follow-up and the reasons for continuing or adjusting management alongside this report.
+
+\newpage
