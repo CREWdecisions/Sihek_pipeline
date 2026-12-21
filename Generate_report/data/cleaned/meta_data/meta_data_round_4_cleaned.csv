@@ -1,0 +1,31 @@
+patch;date;start;end;calculated;observers;clouds;rain;wind;notes
+1;2024-02-12;11:51:00;12:14:00;00:23:00;DemoAlpha, DemoEpsilon;overcast;no rain;light wind;Synthetic example: routine survey.
+2;2024-02-14;10:13:00;10:43:00;00:30:00;DemoGamma, DemoDelta;clear;light rain;light wind;NA
+3;2024-02-15;10:49:00;11:07:00;00:18:00;DemoAlpha, DemoEpsilon;overcast;no rain;no wind;NA
+4;2024-02-10;11:49:00;12:09:00;00:20:00;DemoAlpha, DemoEpsilon;partly cloudy;light rain;light wind;NA
+5;2024-02-10;14:17:00;14:45:00;00:28:00;DemoAlpha, DemoEpsilon;overcast;no rain;light wind;NA
+6;2024-02-11;08:31:00;09:10:00;00:39:00;DemoAlpha, DemoBeta;partly cloudy;light rain;light wind;NA
+7;2024-02-10;12:17:00;12:58:00;00:41:00;DemoAlpha, DemoBeta;clear;light rain;strong wind;NA
+8;2024-02-12;13:29:00;14:01:00;00:32:00;DemoAlpha, DemoEpsilon;partly cloudy;no rain;light wind;NA
+9;2024-02-12;08:07:00;08:40:00;00:33:00;DemoGamma, DemoDelta;partly cloudy;light rain;no wind;NA
+10;2024-02-15;08:28:00;08:51:00;00:23:00;DemoAlpha, DemoEpsilon;partly cloudy;no rain;no wind;NA
+11;2024-02-11;12:36:00;13:07:00;00:31:00;DemoGamma, DemoDelta;overcast;no rain;no wind;NA
+12;2024-02-15;12:52:00;13:26:00;00:34:00;DemoAlpha, DemoEpsilon;partly cloudy;no rain;light wind;NA
+13;2024-02-15;13:57:00;14:22:00;00:25:00;DemoGamma, DemoDelta;partly cloudy;light rain;light wind;NA
+14;2024-02-11;13:22:00;14:00:00;00:38:00;DemoGamma, DemoDelta;partly cloudy;light rain;no wind;NA
+15;2024-02-14;09:43:00;10:06:00;00:23:00;DemoAlpha, DemoBeta;overcast;no rain;no wind;NA
+16;2024-02-10;12:54:00;13:17:00;00:23:00;DemoAlpha, DemoEpsilon;overcast;light rain;no wind;NA
+17;2024-02-14;08:53:00;09:29:00;00:36:00;DemoAlpha, DemoEpsilon;clear;light rain;light wind;NA
+18;2024-02-10;12:39:00;13:06:00;00:27:00;DemoAlpha, DemoEpsilon;partly cloudy;no rain;light wind;NA
+19;2024-02-10;11:31:00;12:12:00;00:41:00;DemoAlpha, DemoEpsilon;clear;light rain;light wind;NA
+20;2024-02-13;09:01:00;09:37:00;00:36:00;DemoAlpha, DemoEpsilon;partly cloudy;heavy rain;light wind;NA
+21;2024-02-13;08:42:00;09:12:00;00:30:00;DemoGamma, DemoDelta;partly cloudy;no rain;light wind;NA
+22;2024-02-11;12:46:00;13:25:00;00:39:00;DemoAlpha, DemoEpsilon;partly cloudy;light rain;light wind;NA
+23;2024-02-12;13:31:00;13:54:00;00:23:00;DemoAlpha, DemoEpsilon;overcast;no rain;light wind;NA
+24;2024-02-12;10:14:00;10:56:00;00:42:00;DemoAlpha, DemoEpsilon;clear;no rain;light wind;NA
+25;2024-02-14;09:25:00;09:48:00;00:23:00;DemoAlpha, DemoBeta;clear;no rain;no wind;NA
+26;2024-02-14;11:02:00;11:34:00;00:32:00;DemoGamma, DemoDelta;overcast;no rain;light wind;NA
+27;2024-02-12;14:08:00;14:32:00;00:24:00;DemoGamma, DemoDelta;overcast;no rain;light wind;NA
+28;2024-02-15;08:46:00;09:17:00;00:31:00;DemoAlpha, DemoEpsilon;clear;no rain;light wind;NA
+29;2024-02-13;13:12:00;13:32:00;00:20:00;DemoAlpha, DemoEpsilon;clear;light rain;no wind;NA
+30;2024-02-10;12:27:00;13:00:00;00:33:00;DemoAlpha, DemoBeta;clear;no rain;no wind;NA

@@ -1,0 +1,24 @@
+{
+  "seed": 240821,
+  "rounds": 8,
+  "plots_per_round": 30,
+  "taxa": 26,
+  "groups": 8,
+  "raw_workbooks": 24,
+  "description": "All observations independently simulated; only schema and required programme identifiers retained.",
+  "missing_plot_examples": {
+    "2": [
+      5,
+      11
+    ],
+    "7": [
+      9
+    ]
+  },
+  "generator_versions": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "openpyxl": "3.1.5",
+    "random_generator": "PCG64"
+  }
+}

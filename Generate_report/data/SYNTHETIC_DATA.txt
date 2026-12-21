@@ -1,0 +1,4 @@
+SYNTHETIC DEMONSTRATION DATA ONLY
+All observations, dates, observers, weather and maintenance records are fictional.
+These inputs demonstrate software functionality and cannot reproduce the confidential report findings.
+Replace the entire data directory in a separate clean copy of the code; never mix with real cached data.

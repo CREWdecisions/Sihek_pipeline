@@ -1,0 +1,31 @@
+patch;date;start;end;calculated;observers;clouds;rain;wind;notes
+1;2025-08-15;12:08:00;12:47:00;00:39:00;DemoAlpha, DemoEpsilon;clear;no rain;light wind;Synthetic example: routine survey.
+2;2025-08-11;10:00:00;10:40:00;00:40:00;DemoAlpha, DemoEpsilon;partly cloudy;light rain;light wind;NA
+3;2025-08-12;11:16:00;11:53:00;00:37:00;DemoAlpha, DemoEpsilon;partly cloudy;no rain;light wind;NA
+4;2025-08-13;13:40:00;14:07:00;00:27:00;DemoAlpha, DemoBeta;partly cloudy;light rain;no wind;NA
+5;2025-08-12;09:47:00;10:13:00;00:26:00;DemoAlpha, DemoEpsilon;clear;no rain;no wind;NA
+6;2025-08-12;09:23:00;09:50:00;00:27:00;DemoGamma, DemoDelta;clear;no rain;light wind;NA
+7;2025-08-10;08:47:00;09:13:00;00:26:00;DemoAlpha, DemoEpsilon;overcast;no rain;light wind;NA
+8;2025-08-12;11:56:00;12:35:00;00:39:00;DemoGamma, DemoDelta;clear;no rain;light wind;NA
+9;NA;NA;NA;NA;NA;NA;NA;NA;NA
+10;2025-08-12;09:06:00;09:47:00;00:41:00;DemoAlpha, DemoBeta;clear;no rain;light wind;NA
+11;2025-08-15;13:55:00;14:27:00;00:32:00;DemoAlpha, DemoBeta;clear;light rain;light wind;NA
+12;2025-08-14;14:39:00;14:58:00;00:19:00;DemoGamma, DemoDelta;clear;light rain;light wind;NA
+13;2025-08-10;09:22:00;09:52:00;00:30:00;DemoGamma, DemoDelta;clear;no rain;no wind;NA
+14;2025-08-10;10:02:00;10:35:00;00:33:00;DemoAlpha, DemoEpsilon;clear;light rain;light wind;NA
+15;2025-08-12;10:19:00;10:50:00;00:31:00;DemoAlpha, DemoEpsilon;overcast;light rain;no wind;NA
+16;2025-08-11;14:48:00;15:22:00;00:34:00;DemoGamma, DemoDelta;partly cloudy;light rain;light wind;NA
+17;2025-08-11;09:20:00;09:44:00;00:24:00;DemoAlpha, DemoBeta;partly cloudy;light rain;light wind;NA
+18;2025-08-12;09:56:00;10:35:00;00:39:00;DemoGamma, DemoDelta;clear;light rain;no wind;NA
+19;2025-08-15;11:38:00;12:06:00;00:28:00;DemoAlpha, DemoBeta;partly cloudy;no rain;no wind;NA
+20;2025-08-14;12:19:00;12:49:00;00:30:00;DemoAlpha, DemoEpsilon;clear;no rain;light wind;NA
+21;2025-08-14;10:10:00;10:43:00;00:33:00;DemoAlpha, DemoEpsilon;overcast;no rain;strong wind;NA
+22;2025-08-12;14:57:00;15:38:00;00:41:00;DemoAlpha, DemoBeta;overcast;no rain;light wind;NA
+23;2025-08-14;11:00:00;11:20:00;00:20:00;DemoAlpha, DemoBeta;clear;no rain;no wind;NA
+24;2025-08-14;12:15:00;12:34:00;00:19:00;DemoGamma, DemoDelta;overcast;no rain;light wind;NA
+25;2025-08-12;10:18:00;10:55:00;00:37:00;DemoGamma, DemoDelta;overcast;light rain;light wind;NA
+26;2025-08-13;09:34:00;10:07:00;00:33:00;DemoGamma, DemoDelta;partly cloudy;no rain;no wind;NA
+27;2025-08-10;13:02:00;13:31:00;00:29:00;DemoAlpha, DemoEpsilon;overcast;light rain;no wind;NA
+28;2025-08-12;11:33:00;11:59:00;00:26:00;DemoAlpha, DemoBeta;clear;light rain;light wind;NA
+29;2025-08-14;08:11:00;08:42:00;00:31:00;DemoGamma, DemoDelta;partly cloudy;no rain;no wind;NA
+30;2025-08-14;14:57:00;15:32:00;00:35:00;DemoAlpha, DemoBeta;clear;no rain;no wind;NA
